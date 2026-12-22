@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroDino: ผจญภัยป่าดึกดำบรรพ์คำศัพท์ดวงดาว</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Bai Jamjuree, Mali และ Sriracha (ฟอนต์สำรองสำหรับ JS Toomtam) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sriracha&display=swap" rel="stylesheet">
+    <!-- โหลด Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        body {
+            font-family: 'Bai Jamjuree', sans-serif;
+            /* พื้นหลังธีมป่าดงดิบไดโนเสาร์: เขียวป่า -> เขียวมินต์อ่อน -> ขาว */
+            background: linear-gradient(180deg, #15803d 0%, #22c55e 28%, #dcfce7 66%, #ffffff 100%);
+            min-height: 100vh;
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        /* ฟอนต์หัวข้อใหญ่ */
+        .font-heading {
+            font-family: 'JS Toomtam', 'Mali', 'Sriracha', cursive;
+        }
+
+        /* แอนิเมชันธรรมชาติในป่า (ต้นไม้ไหว / ไดโนเสาร์ขยับเบาๆ) */
+        @keyframes swaySlow {
+            0%, 100% { transform: rotate(-1.5deg); }
+            50% { transform: rotate(2deg); }
+        }
+        @keyframes swayReverse {
+            0%, 100% { transform: rotate(1.5deg); }
+            50% { transform: rotate(-2deg); }
+        }
+        @keyframes dinoBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes leafDrift {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.65; }
+            50% { transform: translateY(-10px) rotate(12deg); opacity: 0.95; }
+        }
+
+        .palm-sway-left { transform-origin: bottom center; animation: swaySlow 7s ease-in-out infinite; }
+        .palm-sway-right { transform-origin: bottom center; animation: swayReverse 8s ease-in-out infinite; }
+        .dino-idle { animation: dinoBob 4.5s ease-in-out infinite; }
+        .leaf-float { animation: leafDrift 5.5s ease-in-out infinite; }
+
+        /* กล่องการ์ด Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 40px -15px rgba(21, 128, 61, 0.25);
+        }
+
+        /* การ์ดเลือกชุดเกม */
+        .set-card {
+            background: rgba(255, 255, 255, 0.94);
+            border: 2px solid #dcfce7;
+            box-shadow: 0 10px 24px -10px rgba(21, 128, 61, 0.18);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .set-card:hover {
+            transform: translateY(-6px);
+            border-color: #86efac;
+            box-shadow: 0 18px 32px -10px rgba(21, 128, 61, 0.28);
+        }
+        .set-card:active {
+            transform: translateY(-2px) scale(0.99);
+        }
+
+        /* ถาดไม้สีเนื้อเข้มมีลายไม้ */
+        .wood-tray {
+            position: relative;
+            background-color: #6d3d22;
+            background-image:
+                repeating-linear-gradient(
+                    4deg,
+                    rgba(255, 232, 205, 0.06) 0px,
+                    rgba(255, 232, 205, 0.06) 3px,
+                    transparent 3px,
+                    transparent 9px
+                ),
+                repeating-linear-gradient(
+                    -3deg,
+                    rgba(35, 14, 5, 0.18) 0px,
+                    rgba(35, 14, 5, 0.18) 2px,
+                    transparent 2px,
+                    transparent 13px
+                ),
+                linear-gradient(155deg, #8b5434 0%, #6d3d22 48%, #4d2814 100%);
+            border: 8px solid #452310;
+            border-top-color: #63351c;
+            border-bottom-color: #32180a;
+            box-shadow:
+                inset 0 10px 20px rgba(20, 8, 2, 0.72),
+                inset 0 -4px 10px rgba(255, 212, 170, 0.12),
+                0 16px 28px -8px rgba(20, 83, 45, 0.38);
+            border-radius: 1.5rem;
+        }
+
+        /* ตัวอักษรไม้/หินแกะสลักในถาด */
+        .letter-tile {
+            background: linear-gradient(180deg, #fffbeb 0%, #fde6c4 62%, #efc28a 100%);
+            color: #4d2410;
+            border: 2px solid #d99f62;
+            border-bottom: 5px solid #a86b35;
+            box-shadow: 0 4px 8px rgba(25, 10, 2, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .letter-tile:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 14px rgba(25, 10, 2, 0.45);
+        }
+        .letter-tile:active:not(:disabled) {
+            transform: translateY(1px) scale(0.96);
+            border-bottom-width: 2px;
+        }
+        .letter-tile.used {
+            opacity: 0.2;
+            transform: scale(0.9);
+            pointer-events: none;
+            border-bottom-width: 2px;
+            box-shadow: none;
+        }
+
+        /* ช่องคำตอบด้านบน */
+        .answer-slot {
+            transition: all 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .answer-slot.empty {
+            background: rgba(240, 253, 244, 0.92);
+            border: 2.5px dashed #4ade80;
+            color: transparent;
+        }
+        .answer-slot.filled {
+            background: linear-gradient(180deg, #ffffff 0%, #dcfce7 100%);
+            border: 2px solid #16a34a;
+            border-bottom: 5px solid #15803d;
+            color: #14532d;
+            box-shadow: 0 4px 10px rgba(22, 163, 74, 0.18);
+            cursor: pointer;
+        }
+        .answer-slot.filled:hover {
+            transform: translateY(-2px);
+        }
+        .answer-slot.correct {
+            background: linear-gradient(180deg, #ecfdf5 0%, #6ee7b7 100%);
+            border-color: #059669;
+            border-bottom-color: #047857;
+            color: #064e3b;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+        }
+        .answer-slot.hinted {
+            background: linear-gradient(180deg, #fefce8 0%, #fde047 100%);
+            border-color: #ca8a04;
+            border-bottom-color: #a16207;
+            color: #713f12;
+        }
+
+        /* แอนิเมชันสั่นเมื่อตอบผิด */
+        @keyframes shakeWrong {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .shake { animation: shakeWrong 0.45s ease-in-out; }
+
+        /* แอนิเมชันเด้งเมื่อตอบถูก */
+        @keyframes popSuccess {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .pop-success { animation: popSuccess 0.4s ease-out; }
+
+        /* แจ้งเตือนคะแนนลอย */
+        @keyframes floatToast {
+            0% { opacity: 0; transform: translate(-50%, 12px) scale(0.9); }
+            20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+        }
+        .toast-anim { animation: floatToast 1.3s ease-out forwards; }
+    </style>
+</head>
+<body class="text-slate-800 relative flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- พื้นหลังป่าดงดิบ ต้นปาล์ม ต้นมะพร้าว พุ่มไม้ และไดโนเสาร์ -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <!-- ดวงดาวและใบไม้ลอยเบาๆ ด้านบน -->
+        <i class="ph-fill ph-sparkle text-emerald-100/80 text-3xl absolute top-10 left-[18%] leaf-float"></i>
+        <i class="ph-fill ph-leaf text-green-200/80 text-2xl absolute top-24 right-[18%] leaf-float" style="animation-delay: 1.4s;"></i>
+        <i class="ph-fill ph-star-four text-amber-200/80 text-2xl absolute top-36 left-[8%] leaf-float" style="animation-delay: 2.2s;"></i>
+
+        <!-- ต้นมะพร้าวฝั่งซ้าย -->
+        <svg viewBox="0 0 220 340" class="w-36 sm:w-52 md:w-64 absolute bottom-0 left-[-28px] sm:left-[-12px] opacity-80 palm-sway-left" aria-hidden="true">
+            <!-- ลำต้นโค้ง -->
+            <path d="M90 340 Q105 210 68 86" fill="none" stroke="#5c3a21" stroke-width="22" stroke-linecap="round" />
+            <path d="M84 290 Q98 286 108 288 M86 245 Q100 242 108 245 M82 200 Q95 196 102 199 M76 155 Q88 152 94 156 M70 115 Q80 112 86 116" stroke="#3e2514" stroke-width="3" fill="none" stroke-linecap="round" />
+            <!-- ลูกมะพร้าว -->
+            <circle cx="62" cy="96" r="10" fill="#4a2e19" />
+            <circle cx="76" cy="98" r="10" fill="#5c3a21" />
+            <circle cx="69" cy="108" r="9" fill="#3e2514" />
+            <!-- ทางมะพร้าว -->
+            <path d="M68 86 Q20 40 -10 78 Q30 74 68 86 Z" fill="#166534" />
+            <path d="M68 86 Q10 85 -5 130 Q35 106 68 86 Z" fill="#15803d" />
+            <path d="M68 86 Q60 22 108 16 Q88 52 68 86 Z" fill="#22c55e" />
+            <path d="M68 86 Q128 32 162 66 Q116 68 68 86 Z" fill="#15803d" />
+            <path d="M68 86 Q135 88 158 128 Q112 104 68 86 Z" fill="#166534" />
+            <path d="M68 86 Q28 16 6 26 Q38 56 68 86 Z" fill="#4ade80" />
+        </svg>
+
+        <!-- ต้นปาล์มฝั่งขวา -->
+        <svg viewBox="0 0 220 340" class="w-36 sm:w-52 md:w-64 absolute bottom-0 right-[-26px] sm:right-[-10px] opacity-80 palm-sway-right" aria-hidden="true">
+            <path d="M135 340 Q120 215 152 92" fill="none" stroke="#6b4423" stroke-width="20" stroke-linecap="round" />
+            <circle cx="145" cy="102" r="9" fill="#4a2e19" />
+            <circle cx="158" cy="105" r="9" fill="#5c3a21" />
+            <path d="M152 92 Q200 44 230 82 Q188 78 152 92 Z" fill="#166534" />
+            <path d="M152 92 Q212 92 225 136 Q184 112 152 92 Z" fill="#15803d" />
+            <path d="M152 92 Q158 26 112 20 Q132 58 152 92 Z" fill="#22c55e" />
+            <path d="M152 92 Q92 38 58 72 Q104 72 152 92 Z" fill="#15803d" />
+            <path d="M152 92 Q86 92 64 134 Q110 108 152 92 Z" fill="#166534" />
+            <path d="M152 92 Q192 20 212 32 Q180 62 152 92 Z" fill="#4ade80" />
+        </svg>
+
+        <!-- น้องไดโนเสาร์คอยาว (Brachiosaurus) แอบมองจากฝั่งซ้ายล่าง -->
+        <svg viewBox="0 0 180 180" class="w-28 sm:w-40 absolute bottom-4 left-4 sm:left-14 opacity-75 dino-idle" aria-hidden="true">
+            <!-- หางและลำตัว -->
+            <path d="M18 160 Q45 110 88 122 Q112 128 118 158 L118 175 L96 175 L96 156 Q80 156 76 175 L54 175 Q52 152 38 166 Z" fill="#16a34a" />
+            <!-- คอยาวและหัว -->
+            <path d="M84 126 Q98 70 112 36 Q116 24 132 24 Q146 24 148 36 Q148 48 134 50 L122 50 Q114 88 106 132 Z" fill="#16a34a" />
+            <!-- ท้องสีอ่อน -->
+            <path d="M98 122 Q110 82 118 50" fill="none" stroke="#86efac" stroke-width="6" stroke-linecap="round" opacity="0.6" />
+            <!-- จุดลายน่ารัก -->
+            <circle cx="80" cy="136" r="5" fill="#15803d" opacity="0.65" />
+            <circle cx="96" cy="144" r="4" fill="#15803d" opacity="0.65" />
+            <!-- ตาและรอยยิ้ม -->
+            <circle cx="132" cy="34" r="3" fill="#052e16" />
+            <circle cx="133" cy="33" r="1" fill="#ffffff" />
+            <path d="M135 42 Q140 45 144 41" fill="none" stroke="#052e16" stroke-width="2" stroke-linecap="round" />
+        </svg>
+
+        <!-- น้องไดโนเสาร์ (Stegosaurus/T-Rex สไตล์น่ารัก) ฝั่งขวาล่าง -->
+        <svg viewBox="0 0 180 160" class="w-28 sm:w-40 absolute bottom-4 right-4 sm:right-14 opacity-75 dino-idle" style="animation-delay: 1.8s;" aria-hidden="true">
+            <!-- แผ่นหลัง -->
+            <path d="M62 84 L74 62 L86 84 Z M84 78 L98 54 L110 80 Z M108 82 L120 62 L130 88 Z" fill="#f59e0b" />
+            <!-- ลำตัวและหาง -->
+            <path d="M168 126 Q142 74 96 76 Q66 78 52 102 Q36 106 32 122 Q34 134 52 134 L62 134 L62 152 L80 152 L80 134 L106 134 L106 152 L124 152 L124 134 Q148 134 168 126 Z" fill="#059669" />
+            <!-- ตา -->
+            <circle cx="48" cy="112" r="3" fill="#022c22" />
+            <circle cx="47" cy="111" r="1" fill="#ffffff" />
+            <path d="M35 122 Q41 126 46 122" fill="none" stroke="#022c22" stroke-width="2" stroke-linecap="round" />
+        </svg>
+
+        <!-- พุ่มไม้และเฟิร์นด้านล่างตลอดแนว -->
+        <svg viewBox="0 0 1200 120" class="w-full h-16 sm:h-24 absolute bottom-0 left-0 opacity-85" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 120 L0 68 Q45 20 95 62 Q145 10 210 56 Q275 18 335 66 Q410 28 480 72 Q550 22 620 68 Q695 26 760 64 Q835 14 910 60 Q975 18 1045 64 Q1120 22 1200 66 L1200 120 Z" fill="#15803d" />
+            <path d="M0 120 L0 86 Q60 44 130 82 Q210 42 290 88 Q380 50 470 92 Q560 48 650 90 Q740 52 830 86 Q925 46 1015 88 Q1110 48 1200 84 L1200 120 Z" fill="#22c55e" />
+        </svg>
+    </div>
+
+    <!-- จุดแสดง Toast แจ้งคะแนน -->
+    <div id="toast-container" class="fixed top-20 left-1/2 z-50 pointer-events-none"></div>
+
+    <!-- ปุ่มเปิด/ปิดเสียง ลอยมุมขวาบน -->
+    <button id="btn-sound-toggle" type="button" aria-label="เปิด/ปิดเสียง" title="เปิด/ปิดเสียง" class="fixed top-4 right-4 z-40 w-10 h-10 rounded-full bg-white/90 hover:bg-emerald-50 border-2 border-emerald-200 text-emerald-800 flex items-center justify-center shadow-md transition active:scale-90">
+        <i id="sound-icon" class="ph-fill ph-speaker-high text-xl"></i>
+    </button>
+
+    <!-- กล่องหลักของเว็บ -->
+    <main class="w-full max-w-3xl z-10 my-4 pb-12">
+        <!-- ส่วนหัวเว็บไซต์ -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 bg-white/30 backdrop-blur-md text-white px-4 py-1 rounded-full text-xs sm:text-sm font-semibold border border-white/60 shadow-sm mb-2">
+                <i class="ph-fill ph-tree-palm text-amber-200 text-base"></i>
+                <span>Western Astrology Word Builder • ระดับยาก</span>
+            </div>
+            <h1 class="font-heading text-4xl sm:text-6xl font-bold text-white drop-shadow-[0_4px_10px_rgba(20,83,45,0.45)] leading-tight">
+                AstroDino
+            </h1>
+            <p class="font-heading text-lg sm:text-2xl text-emerald-50 drop-shadow-[0_2px_6px_rgba(20,83,45,0.4)] mt-0.5">
+                ผจญภัยป่าดึกดำบรรพ์คำศัพท์ดวงดาว
+            </p>
+        </header>
+
+        <!-- หน้าเมนูเลือกชุด (3 ชุด ชุดละ 10 คำ) -->
+        <section id="menu-screen" class="glass-card rounded-3xl p-5 sm:p-8">
+            <div class="text-center mb-6">
+                <h2 class="text-lg sm:text-2xl font-bold text-emerald-950">เลือกเส้นทางผจญภัยในป่าคำศัพท์</h2>
+                <p class="text-slate-600 text-xs sm:text-sm mt-1">
+                    มีทั้งหมด 3 ชุด ชุดละ 10 คำ (รวม 30 คำ) • สลับลำดับข้อและตัวอักษรอัตโนมัติทุกรอบ
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- ชุดที่ 1 -->
+                <button type="button" data-set="0" class="set-card rounded-2xl p-5 text-left flex flex-col items-start cursor-pointer group">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-700 text-white flex items-center justify-center text-2xl shadow-md mb-3 group-hover:scale-110 transition-transform">
+                        <i class="ph-fill ph-compass"></i>
+                    </div>
+                    <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full mb-2">
+                        ชุดที่ 1 • 10 คำ
+                    </span>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1">
+                        มุมสัมพันธ์ &amp; จุดพิเศษ
+                    </h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4 flex-grow">
+                        Aspects, ลัคนา, MC, Chiron, Vertex และ Almuten
+                    </p>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 group-hover:translate-x-1 transition-transform">
+                        เริ่มสำรวจชุดนี้ <i class="ph-bold ph-arrow-right"></i>
+                    </span>
+                </button>
+
+                <!-- ชุดที่ 2 -->
+                <button type="button" data-set="1" class="set-card rounded-2xl p-5 text-left flex flex-col items-start cursor-pointer group">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center text-2xl shadow-md mb-3 group-hover:scale-110 transition-transform">
+                        <i class="ph-fill ph-sparkle"></i>
+                    </div>
+                    <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full mb-2">
+                        ชุดที่ 2 • 10 คำ
+                    </span>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1">
+                        เทคนิคขั้นสูง &amp; พยากรณ์
+                    </h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4 flex-grow">
+                        Profection, Synastry, Composite, Draconic, Dispositor
+                    </p>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 group-hover:translate-x-1 transition-transform">
+                        เริ่มสำรวจชุดนี้ <i class="ph-bold ph-arrow-right"></i>
+                    </span>
+                </button>
+
+                <!-- ชุดที่ 3 -->
+                <button type="button" data-set="2" class="set-card rounded-2xl p-5 text-left flex flex-col items-start cursor-pointer group">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-700 text-white flex items-center justify-center text-2xl shadow-md mb-3 group-hover:scale-110 transition-transform">
+                        <i class="ph-fill ph-crown"></i>
+                    </div>
+                    <span class="text-[11px] font-bold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded-full mb-2">
+                        ชุดที่ 3 • 10 คำ
+                    </span>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1">
+                        รูปร่างชาร์ต &amp; คุณภาพดาว
+                    </h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4 flex-grow">
+                        Locomotive, Exaltation, Peregrine, Horary, Mundane
+                    </p>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 group-hover:translate-x-1 transition-transform">
+                        เริ่มสำรวจชุดนี้ <i class="ph-bold ph-arrow-right"></i>
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <!-- หน้าเล่นเกม -->
+        <section id="game-screen" class="hidden glass-card rounded-3xl p-4 sm:p-7">
+            <!-- แถบควบคุมด้านบน -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <button id="btn-back-menu" type="button" class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-900 bg-white/90 hover:bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full shadow-sm transition active:scale-95">
+                        <i class="ph-bold ph-arrow-left"></i> เลือกชุด
+                    </button>
+                    <span id="question-counter" class="text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-100 px-3 py-1 rounded-full">
+                        ข้อ 1 / 10
+                    </span>
+                </div>
+                <span id="score-badge" class="text-xs sm:text-sm font-bold text-amber-900 bg-amber-100 px-3.5 py-1 rounded-full border border-amber-200 shadow-sm">
+                    คะแนน: 0
+                </span>
+            </div>
+
+            <!-- แถบความคืบหน้าธีมป่า -->
+            <div class="w-full bg-emerald-100 h-2.5 rounded-full overflow-hidden mb-5">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-green-600 via-emerald-500 to-lime-400 transition-all duration-300 rounded-full" style="width: 10%;"></div>
+            </div>
+
+            <!-- ชื่อชุดและคำใบ้ความหมาย -->
+            <div class="text-center mb-5">
+                <span id="set-badge" class="inline-block text-xs font-semibold text-teal-800 bg-teal-100 px-3 py-1 rounded-full mb-2">
+                    ชุดที่ 1: มุมสัมพันธ์ &amp; จุดพิเศษ
+                </span>
+                <h2 id="clue-text" class="text-lg sm:text-2xl font-bold text-emerald-950 leading-snug">
+                    มุมกุม 0° รวมพลังเป็นหนึ่งเดียว
+                </h2>
+                <p id="status-message" class="text-xs sm:text-sm text-slate-600 mt-1.5 min-h-[1.25rem]">
+                    จิ้มตัวอักษรจากถาดไม้ด้านล่างเพื่อเรียงคำศัพท์ภาษาอังกฤษ
+                </p>
+            </div>
+
+            <!-- ช่องวางคำตอบ -->
+            <div id="answer-slots" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-6 min-h-[58px]">
+                <!-- สร้างด้วย JS -->
+            </div>
+
+            <!-- ถาดไม้สีเนื้อเข้มมีลายไม้ -->
+            <div class="wood-tray p-4 sm:p-6 mb-5">
+                <div class="flex items-center justify-between text-amber-100/90 text-[11px] font-medium mb-3 px-1">
+                    <span class="flex items-center gap-1">
+                        <i class="ph-fill ph-cube text-amber-200"></i> ถาดไม้ตัวอักษร
+                    </span>
+                    <span>มีตัวหลอกปน 2–3 ตัว</span>
+                </div>
+                <div id="letter-pool" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 min-h-[68px]">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- ปุ่มช่วยเหลือ -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                <button id="btn-backspace" type="button" class="flex items-center justify-center gap-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition active:scale-95">
+                    <i class="ph-bold ph-backspace"></i> ลบทีละตัว
+                </button>
+                <button id="btn-clear" type="button" class="flex items-center justify-center gap-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition active:scale-95">
+                    <i class="ph-bold ph-trash"></i> ล้างทั้งหมด
+                </button>
+                <button id="btn-shuffle" type="button" class="flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition active:scale-95">
+                    <i class="ph-bold ph-shuffle"></i> สลับถาด
+                </button>
+                <button id="btn-hint" type="button" class="flex items-center justify-center gap-1.5 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition active:scale-95">
+                    <i class="ph-bold ph-lightbulb"></i> คำใบ้ (-2)
+                </button>
+            </div>
+
+            <!-- ปุ่มตรวจคำตอบ / ข้อถัดไป -->
+            <button id="btn-check" type="button" class="w-full bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 rounded-2xl text-base sm:text-lg shadow-lg shadow-emerald-600/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                <i class="ph-bold ph-check-circle text-xl"></i> ตรวจคำตอบ
+            </button>
+            <button id="btn-next" type="button" class="hidden w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3.5 rounded-2xl text-base sm:text-lg shadow-lg shadow-amber-500/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                ข้อถัดไป <i class="ph-bold ph-arrow-right text-xl"></i>
+            </button>
+        </section>
+
+        <!-- หน้าสรุปผล -->
+        <section id="result-screen" class="hidden glass-card rounded-3xl p-6 sm:p-10 text-center">
+            <div class="w-20 h-20 mx-auto bg-gradient-to-br from-emerald-500 via-green-500 to-amber-400 rounded-full flex items-center justify-center text-white text-4xl shadow-lg mb-4">
+                <i class="ph-fill ph-trophy"></i>
+            </div>
+            <h2 class="font-heading text-3xl sm:text-5xl font-bold text-emerald-800 mb-2">
+                พิชิตป่าสำเร็จ!
+            </h2>
+            <p id="result-set-title" class="text-emerald-700 font-semibold text-sm sm:text-base mb-1">
+                ชุดที่ 1: มุมสัมพันธ์ &amp; จุดพิเศษ
+            </p>
+            <p id="result-message" class="text-slate-600 text-sm sm:text-base mb-6">
+                คุณเรียงคำศัพท์ครบทั้ง 10 คำแล้ว
+            </p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                    <div class="text-[11px] text-emerald-700 font-semibold">คะแนนจริง</div>
+                    <div id="final-score" class="text-xl sm:text-2xl font-bold text-emerald-950 mt-1">0/100</div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                    <div class="text-[11px] text-amber-700 font-semibold">ความแม่นยำ</div>
+                    <div id="final-accuracy" class="text-xl sm:text-2xl font-bold text-amber-900 mt-1">0%</div>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
+                    <div class="text-[11px] text-rose-700 font-semibold">ตอบผิด</div>
+                    <div id="final-wrong" class="text-xl sm:text-2xl font-bold text-rose-900 mt-1">0 ครั้ง</div>
+                </div>
+                <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-3">
+                    <div class="text-[11px] text-yellow-800 font-semibold">ใช้คำใบ้</div>
+                    <div id="final-hints" class="text-xl sm:text-2xl font-bold text-yellow-900 mt-1">0 ครั้ง</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button id="btn-replay-set" type="button" class="w-full sm:w-auto px-6 py-3 bg-white hover:bg-emerald-50 text-emerald-900 border-2 border-emerald-200 font-bold rounded-2xl text-sm sm:text-base shadow-sm transition active:scale-95 inline-flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-arrow-counter-clockwise"></i> เล่นชุดนี้ซ้ำ
+                </button>
+                <button id="btn-next-set" type="button" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-2xl text-sm sm:text-base shadow-lg transition active:scale-95 inline-flex items-center justify-center gap-2">
+                    ไปชุดถัดไป <i class="ph-bold ph-arrow-right"></i>
+                </button>
+                <button id="btn-result-menu" type="button" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold rounded-2xl text-sm sm:text-base shadow-md transition active:scale-95 inline-flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-squares-four"></i> เลือกชุดอื่น
+                </button>
+            </div>
+        </section>
+
+        <!-- ส่วนท้าย -->
+        <footer class="text-center mt-5">
+            <p class="text-emerald-950/70 text-xs font-semibold">
+                AstroDino: ผจญภัยป่าดึกดำบรรพ์คำศัพท์ดวงดาว 🌿
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        // คลังคำศัพท์โหราศาสตร์ตะวันตกระดับยาก 3 ชุด ชุดละ 10 คำ (รวม 30 คำ)
+        const QUIZ_SETS = [
+            {
+                id: 0,
+                title: 'ชุดที่ 1: มุมสัมพันธ์ & จุดพิเศษ',
+                words: [
+                    { word: 'CONJUNCTION', clue: 'มุมกุม 0° รวมพลังเป็นหนึ่งเดียว' },
+                    { word: 'OPPOSITION', clue: 'มุมเล็ง 180° เผชิญหน้าเพื่อสมดุล' },
+                    { word: 'QUINCUNX', clue: 'มุม 150° ปรับตัวไม่ลงล็อก' },
+                    { word: 'SEMISEXTILE', clue: 'มุม 30° สอดประสานแบบแนบเนียน' },
+                    { word: 'ASCENDANT', clue: 'ลัคนา จุดเริ่มต้นและหน้ากากตัวตน' },
+                    { word: 'DESCENDANT', clue: 'ปัตนิ จุดเผชิญหน้าและคู่ครอง' },
+                    { word: 'MIDHEAVEN', clue: 'มัชฌิมะ เป้าหมายสาธารณะและอาชีพ' },
+                    { word: 'CHIRON', clue: 'ดาวเคราะห์น้อยแทนบาดแผลและผู้เยียวยา' },
+                    { word: 'VERTEX', clue: 'จุดชะตาการพบปะเหนือการควบคุม' },
+                    { word: 'ALMUTEN', clue: 'ดาวที่มีกำลังรวมสูงสุดในชาร์ตหรือจุดหนึ่ง' }
+                ]
+            },
+            {
+                id: 1,
+                title: 'ชุดที่ 2: เทคนิคขั้นสูง & พยากรณ์',
+                words: [
+                    { word: 'PROFECTION', clue: 'เทคนิคแบ่งปีชะตาเพื่อหาเจ้าเรือนปี' },
+                    { word: 'PROGRESSION', clue: 'การเดินหน้าดวงแบบสัญลักษณ์ตามวัย' },
+                    { word: 'SYNASTRY', clue: 'การซ้อนดวงสองคนเพื่อดูความสัมพันธ์' },
+                    { word: 'COMPOSITE', clue: 'ดวงรวมจุดกึ่งกลางของความสัมพันธ์' },
+                    { word: 'DRACONIC', clue: 'ดวงจิตวิญญาณที่ตั้งจุดราหูเป็น 0° เมษ' },
+                    { word: 'DISPOSITOR', clue: 'ดาวเจ้าเรือนที่ควบคุมดาวอีกดวงหนึ่ง' },
+                    { word: 'RECEPTION', clue: 'การสลับเรือนหรือต้อนรับซึ่งกันและกัน' },
+                    { word: 'STELLIUM', clue: 'กลุ่มดาว 3 ดวงขึ้นไปกระจุกในราศี/เรือนเดียว' },
+                    { word: 'INTERCEPTED', clue: 'ราศีที่ถูกขังอยู่กลางเรือนไม่แตะเส้นแบ่ง' },
+                    { word: 'RETROGRADE', clue: 'สภาวะดาวพักร์หรือเดินถอยหลังในสายตา' }
+                ]
+            },
+            {
+                id: 2,
+                title: 'ชุดที่ 3: รูปร่างชาร์ต & คุณภาพดาว',
+                words: [
+                    { word: 'LOCOMOTIVE', clue: 'ทรงหัวรถจักร มีช่องว่างราว 120°' },
+                    { word: 'EXALTATION', clue: 'ตำแหน่งอุจ ดาวแสดงพลังเด่นชัดสูงส่ง' },
+                    { word: 'DETRIMENT', clue: 'ตำแหน่งประ/นิจ ตรงข้ามเกษตร ต้องปรับตัว' },
+                    { word: 'PEREGRINE', clue: 'ดาวไร้กำลังประจำราศี เหมือนคนพเนจร' },
+                    { word: 'TRIPLICITY', clue: 'ความเป็นเจ้าเรือนตามธาตุทั้ง 4' },
+                    { word: 'DEBILITATION', clue: 'สภาวะดาวอ่อนกำลังจากตำแหน่งที่เสีย' },
+                    { word: 'HORARY', clue: 'โหราศาสตร์คำถาม ตอบจากช่วงเวลาที่ถาม' },
+                    { word: 'ELECTIONAL', clue: 'โหราศาสตร์ฤกษ์ยาม เลือกเวลาเริ่มต้นดี' },
+                    { word: 'MUNDANE', clue: 'โหราศาสตร์โลก ทำนายเหตุการณ์บ้านเมือง' },
+                    { word: 'NATALCHART', clue: 'พื้นดวงกำเนิด แผนที่ท้องฟ้าเวลาเกิด' }
+                ]
+            }
+        ];
+
+        const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+        // ตัวแปรสถานะเกม
+        let activeSetIndex = 0;
+        let currentWords = [];   // คำศัพท์ที่สุ่มลำดับแล้ว
+        let currentIndex = 0;
+        let score = 0;
+        let wrongAttempts = 0;
+        let hintsUsed = 0;
+        let poolTiles = [];      // { id, char, used }
+        let answerSlots = [];    // { char, tileId, hinted } | null
+        let isSolved = false;
+
+        // อ้างอิง DOM Elements
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreBadge = document.getElementById('score-badge');
+        const progressBar = document.getElementById('progress-bar');
+        const setBadge = document.getElementById('set-badge');
+        const clueText = document.getElementById('clue-text');
+        const statusMessage = document.getElementById('status-message');
+        const answerSlotsEl = document.getElementById('answer-slots');
+        const letterPoolEl = document.getElementById('letter-pool');
+        const btnCheck = document.getElementById('btn-check');
+        const btnNext = document.getElementById('btn-next');
+        const btnNextSet = document.getElementById('btn-next-set');
+        const toastContainer = document.getElementById('toast-container');
+        const btnSoundToggle = document.getElementById('btn-sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+
+        // ==========================================
+        // ระบบเสียงเอฟเฟกต์ (Web Audio API)
+        // ==========================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.12, delay = 0) {
+            if (!soundEnabled) return;
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== null && freqEnd !== freqStart) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+            }
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.015, duration * 0.25));
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        const SFX = {
+            tileSelect() {
+                playTone(480, 680, 0.09, 'triangle', 0.13);
+                playTone(240, 170, 0.06, 'sine', 0.08);
+            },
+            tileRemove() {
+                playTone(370, 210, 0.09, 'triangle', 0.11);
+            },
+            softTap() {
+                playTone(440, 540, 0.06, 'sine', 0.07, 0);
+                playTone(560, 640, 0.06, 'sine', 0.06, 0.045);
+            },
+            hint() {
+                playTone(880, 880, 0.22, 'sine', 0.09, 0);
+                playTone(1318.5, 1318.5, 0.28, 'sine', 0.08, 0.07);
+                playTone(1760, 1760, 0.32, 'triangle', 0.04, 0.14);
+            },
+            correct() {
+                playTone(523.25, 523.25, 0.16, 'triangle', 0.11, 0);
+                playTone(659.25, 659.25, 0.16, 'triangle', 0.11, 0.08);
+                playTone(783.99, 783.99, 0.18, 'triangle', 0.12, 0.16);
+                playTone(1046.5, 1046.5, 0.34, 'sine', 0.13, 0.24);
+            },
+            wrong() {
+                playTone(260, 210, 0.14, 'sawtooth', 0.07, 0);
+                playTone(195, 150, 0.22, 'sawtooth', 0.06, 0.1);
+            },
+            victory() {
+                const notes = [
+                    { f: 523.25, d: 0.14, t: 0.00 },
+                    { f: 659.25, d: 0.14, t: 0.10 },
+                    { f: 783.99, d: 0.14, t: 0.20 },
+                    { f: 1046.5, d: 0.24, t: 0.30 },
+                    { f: 783.99, d: 0.14, t: 0.48 },
+                    { f: 1046.5, d: 0.50, t: 0.58 }
+                ];
+                notes.forEach((n) => playTone(n.f, n.f, n.d, 'triangle', 0.12, n.t));
+                playTone(523.25, 523.25, 0.50, 'sine', 0.08, 0.58);
+                playTone(659.25, 659.25, 0.50, 'sine', 0.07, 0.58);
+            }
+        };
+
+        document.addEventListener('pointerdown', ensureAudioContext, { once: true });
+
+        btnSoundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundIcon.className = 'ph-fill ph-speaker-high text-xl';
+                btnSoundToggle.classList.remove('text-slate-400');
+                btnSoundToggle.classList.add('text-emerald-800');
+                SFX.softTap();
+            } else {
+                soundIcon.className = 'ph-fill ph-speaker-slash text-xl';
+                btnSoundToggle.classList.remove('text-emerald-800');
+                btnSoundToggle.classList.add('text-slate-400');
+            }
+        });
+
+        // ฟังก์ชันสลับลำดับอาเรย์ (Fisher-Yates Shuffle)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // แสดง Toast แจ้งเตือนคะแนน
+        function showToast(text, isPositive = true) {
+            const toast = document.createElement('div');
+            toast.className = `toast-anim px-4 py-1.5 rounded-full font-bold text-sm shadow-lg whitespace-nowrap ${
+                isPositive ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+            }`;
+            toast.textContent = text;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.remove(), 1350);
+        }
+
+        // กลับหน้าเมนูเลือกชุด
+        function showMenu() {
+            SFX.softTap();
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            menuScreen.classList.remove('hidden');
+        }
+
+        // เริ่มเล่นชุดที่เลือก (สลับลำดับข้อใหม่ทุกครั้ง)
+        function startSet(setIndex) {
+            SFX.softTap();
+            activeSetIndex = setIndex;
+            const selectedSet = QUIZ_SETS[setIndex];
+            currentWords = shuffleArray(selectedSet.words);
+            currentIndex = 0;
+            score = 0;
+            wrongAttempts = 0;
+            hintsUsed = 0;
+
+            setBadge.textContent = selectedSet.title;
+            menuScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadQuestion(0);
+        }
+
+        // โหลดข้อปัจจุบัน
+        function loadQuestion(index) {
+            const item = currentWords[index];
+            isSolved = false;
+
+            questionCounter.textContent = `ข้อ ${index + 1} / ${currentWords.length}`;
+            clueText.textContent = item.clue;
+            progressBar.style.width = `${((index + 1) / currentWords.length) * 100}%`;
+            statusMessage.textContent = 'จิ้มตัวอักษรจากถาดไม้ด้านล่างเพื่อเรียงคำศัพท์ภาษาอังกฤษ';
+            statusMessage.className = 'text-xs sm:text-sm text-slate-600 mt-1.5 min-h-[1.25rem]';
+
+            btnCheck.classList.remove('hidden');
+            btnNext.classList.add('hidden');
+
+            answerSlots = Array(item.word.length).fill(null);
+
+            // ตัวอักษรจริง + ตัวอักษรหลอก 2–3 ตัวสำหรับระดับยาก
+            const letters = item.word.split('');
+            const distractorCount = item.word.length >= 11 ? 2 : 3;
+            for (let i = 0; i < distractorCount; i++) {
+                const randChar = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                letters.push(randChar);
+            }
+
+            poolTiles = shuffleArray(letters).map((char, idx) => ({
+                id: idx,
+                char,
+                used: false
+            }));
+
+            render();
+        }
+
+        // วาดช่องคำตอบและถาดไม้
+        function render() {
+            scoreBadge.textContent = `คะแนน: ${score}`;
+
+            const currentLen = answerSlots.length;
+            const slotSizeClass = currentLen >= 11
+                ? 'w-7 h-9 sm:w-10 sm:h-12 text-sm sm:text-lg'
+                : currentLen >= 9
+                    ? 'w-8 h-10 sm:w-11 sm:h-13 text-base sm:text-xl'
+                    : 'w-9 h-11 sm:w-12 sm:h-14 text-lg sm:text-2xl';
+
+            answerSlotsEl.innerHTML = '';
+            answerSlots.forEach((slot, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const baseClass = `answer-slot ${slotSizeClass} rounded-lg sm:rounded-xl font-bold flex items-center justify-center`;
+                if (slot) {
+                    let stateClass = 'filled';
+                    if (isSolved) stateClass = 'correct pop-success';
+                    else if (slot.hinted) stateClass = 'hinted';
+                    btn.className = `${baseClass} ${stateClass}`;
+                    btn.textContent = slot.char;
+                    btn.onclick = () => removeLetterFromSlot(idx);
+                } else {
+                    btn.className = `${baseClass} empty`;
+                    btn.textContent = '_';
+                    btn.disabled = true;
+                }
+                answerSlotsEl.appendChild(btn);
+            });
+
+            letterPoolEl.innerHTML = '';
+            poolTiles.forEach((tile) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `letter-tile w-9 h-10 sm:w-11 sm:h-12 rounded-xl text-base sm:text-xl font-bold flex items-center justify-center ${
+                    tile.used ? 'used' : ''
+                }`;
+                btn.textContent = tile.char;
+                btn.disabled = tile.used || isSolved;
+                btn.onclick = () => selectTile(tile.id);
+                letterPoolEl.appendChild(btn);
+            });
+        }
+
+        function selectTile(tileId) {
+            if (isSolved) return;
+            const emptyIdx = answerSlots.findIndex((s) => s === null);
+            if (emptyIdx === -1) return;
+
+            const tile = poolTiles.find((t) => t.id === tileId);
+            if (!tile || tile.used) return;
+
+            tile.used = true;
+            answerSlots[emptyIdx] = { char: tile.char, tileId: tile.id, hinted: false };
+            SFX.tileSelect();
+            render();
+        }
+
+        function removeLetterFromSlot(slotIdx) {
+            if (isSolved) return;
+            const slot = answerSlots[slotIdx];
+            if (!slot) return;
+
+            const tile = poolTiles.find((t) => t.id === slot.tileId);
+            if (tile) tile.used = false;
+            answerSlots[slotIdx] = null;
+            SFX.tileRemove();
+            render();
+        }
+
+        function backspace() {
+            if (isSolved) return;
+            for (let i = answerSlots.length - 1; i >= 0; i--) {
+                if (answerSlots[i] !== null) {
+                    removeLetterFromSlot(i);
+                    break;
+                }
+            }
+        }
+
+        function clearAll() {
+            if (isSolved) return;
+            const hasAny = answerSlots.some((s) => s !== null);
+            answerSlots = answerSlots.map(() => null);
+            poolTiles.forEach((t) => (t.used = false));
+            if (hasAny) SFX.softTap();
+            render();
+        }
+
+        function shufflePool() {
+            if (isSolved) return;
+            poolTiles = shuffleArray(poolTiles);
+            SFX.softTap();
+            render();
+        }
+
+        function useHint() {
+            if (isSolved) return;
+            const target = currentWords[currentIndex].word;
+
+            let hintIdx = -1;
+            for (let i = 0; i < target.length; i++) {
+                if (!answerSlots[i] || answerSlots[i].char !== target[i]) {
+                    hintIdx = i;
+                    break;
+                }
+            }
+            if (hintIdx === -1) return;
+
+            if (answerSlots[hintIdx]) {
+                const oldTile = poolTiles.find((t) => t.id === answerSlots[hintIdx].tileId);
+                if (oldTile) oldTile.used = false;
+                answerSlots[hintIdx] = null;
+            }
+
+            const correctChar = target[hintIdx];
+            const matchingTile = poolTiles.find((t) => t.char === correctChar && !t.used);
+
+            if (matchingTile) {
+                matchingTile.used = true;
+                answerSlots[hintIdx] = { char: matchingTile.char, tileId: matchingTile.id, hinted: true };
+            } else {
+                const placedIdx = answerSlots.findIndex(
+                    (s, idx) => s && s.char === correctChar && s.char !== target[idx]
+                );
+                if (placedIdx !== -1) {
+                    const moved = answerSlots[placedIdx];
+                    answerSlots[placedIdx] = null;
+                    answerSlots[hintIdx] = { ...moved, hinted: true };
+                }
+            }
+
+            hintsUsed++;
+            score = Math.max(0, score - 2);
+            SFX.hint();
+            showToast('คำใบ้ -2 คะแนน', false);
+            render();
+        }
+
+        function checkAnswer() {
+            if (isSolved) return;
+            if (answerSlots.some((s) => s === null)) {
+                SFX.wrong();
+                statusMessage.textContent = 'กรุณาเรียงตัวอักษรให้ครบทุกช่องก่อนนะคะ';
+                statusMessage.className = 'text-xs sm:text-sm text-rose-600 font-semibold mt-1.5 min-h-[1.25rem]';
+                answerSlotsEl.classList.remove('shake');
+                void answerSlotsEl.offsetWidth;
+                answerSlotsEl.classList.add('shake');
+                return;
+            }
+
+            const userWord = answerSlots.map((s) => s.char).join('');
+            const targetWord = currentWords[currentIndex].word;
+
+            if (userWord === targetWord) {
+                isSolved = true;
+                score += 10;
+                SFX.correct();
+                showToast('+10 คะแนน', true);
+                statusMessage.textContent = `ยอดเยี่ยม! คำตอบคือ ${targetWord} 🌿`;
+                statusMessage.className = 'text-xs sm:text-sm text-emerald-700 font-bold mt-1.5 min-h-[1.25rem]';
+                btnCheck.classList.add('hidden');
+                btnNext.classList.remove('hidden');
+                btnNext.textContent = currentIndex === currentWords.length - 1 ? 'ดูสรุปคะแนน' : 'ข้อถัดไป';
+                render();
+            } else {
+                wrongAttempts++;
+                score = Math.max(0, score - 2);
+                SFX.wrong();
+                showToast('-2 คะแนน', false);
+                statusMessage.textContent = 'ยังไม่ถูกนะ ลองสลับหรือตรวจสอบตัวอักษรอีกครั้งค่ะ';
+                statusMessage.className = 'text-xs sm:text-sm text-rose-600 font-semibold mt-1.5 min-h-[1.25rem]';
+                answerSlotsEl.classList.remove('shake');
+                void answerSlotsEl.offsetWidth;
+                answerSlotsEl.classList.add('shake');
+                render();
+            }
+        }
+
+        function nextQuestion() {
+            SFX.softTap();
+            if (currentIndex < currentWords.length - 1) {
+                currentIndex++;
+                loadQuestion(currentIndex);
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            SFX.victory();
+
+            const maxScore = currentWords.length * 10;
+            const accuracy = Math.round((score / maxScore) * 100);
+
+            document.getElementById('result-set-title').textContent = QUIZ_SETS[activeSetIndex].title;
+            document.getElementById('final-score').textContent = `${score}/${maxScore}`;
+            document.getElementById('final-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('final-wrong').textContent = `${wrongAttempts} ครั้ง`;
+            document.getElementById('final-hints').textContent = `${hintsUsed} ครั้ง`;
+
+            const msgEl = document.getElementById('result-message');
+            if (accuracy === 100) {
+                msgEl.textContent = 'สุดยอดนักสำรวจ! ตอบถูกเป๊ะทุกข้อโดยไม่พลาดเลย 🦖✨';
+            } else if (accuracy >= 80) {
+                msgEl.textContent = 'เก่งมากค่ะ! แม่นยำระดับเจ้าป่าโหราศาสตร์เลย 🌴';
+            } else if (accuracy >= 50) {
+                msgEl.textContent = 'ทำได้ดีมาก! ลองทบทวนอีกรอบเพื่อเก็บคะแนนเต็มกันนะ 🌿';
+            } else {
+                msgEl.textContent = 'ไม่เป็นไรนะ เริ่มต้นได้ดีแล้ว ลองฝึกอีกรอบจะจำศัพท์ยากๆ ได้แม่นขึ้นแน่นอนค่ะ 💚';
+            }
+
+            if (activeSetIndex >= QUIZ_SETS.length - 1) {
+                btnNextSet.classList.add('hidden');
+            } else {
+                btnNextSet.classList.remove('hidden');
+            }
+        }
+
+        // ผูก Event Listeners
+        document.querySelectorAll('.set-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                const idx = parseInt(card.getAttribute('data-set'), 10);
+                startSet(idx);
+            });
+        });
+
+        document.getElementById('btn-back-menu').addEventListener('click', showMenu);
+        document.getElementById('btn-backspace').addEventListener('click', backspace);
+        document.getElementById('btn-clear').addEventListener('click', clearAll);
+        document.getElementById('btn-shuffle').addEventListener('click', shufflePool);
+        document.getElementById('btn-hint').addEventListener('click', useHint);
+        btnCheck.addEventListener('click', checkAnswer);
+        btnNext.addEventListener('click', nextQuestion);
+        document.getElementById('btn-replay-set').addEventListener('click', () => startSet(activeSetIndex));
+        btnNextSet.addEventListener('click', () => startSet(activeSetIndex + 1));
+        document.getElementById('btn-result-menu').addEventListener('click', showMenu);
+    </script>
+</body>
+</html>
